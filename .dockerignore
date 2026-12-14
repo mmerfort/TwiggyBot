@@ -1,7 +1,10 @@
 .git
+.github
+.vscode
 node_modules
 build
 .env*
 prisma/generated
 prisma/*.db
-prisma/*.db-journal
+prisma/*.db-*
+src/assets/NFD/images

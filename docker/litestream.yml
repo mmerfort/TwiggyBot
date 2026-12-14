@@ -1,0 +1,11 @@
+# Litestream 0.5 configuration, see https://litestream.io/reference/config/
+dbs:
+  - path: ${DB_PATH}
+    replica:
+      url: ${LITESTREAM_REPLICA_URL}
+      region: ${AWS_REGION}
+
+# Daily full snapshot, point-in-time restore possible for the last 7 days
+snapshot:
+  interval: 24h
+  retention: 168h

@@ -64,10 +64,22 @@ Create a .env file which contains the bot token
 DISCORD_TOKEN=<token>
 ```
 
-Start the container
+Start the container. The image runs the bot under [Litestream](https://litestream.io), which restores the SQLite
+database from a replica on startup and streams every change back to it. Locally a directory works as the replica:
 ```shell
-docker run --rm --env-file.env -ti brexbot
+mkdir -p replica
+docker run --rm --env-file .env -ti \
+  -v "$PWD/replica:/replica" \
+  -e LITESTREAM_REPLICA_URL=file:///replica/twiggy.db \
+  -e ALLOW_EMPTY_DB=true \
+  brexbot
 ```
+`ALLOW_EMPTY_DB=true` is only needed the first time, when no replica exists yet.
+
+### Production
+Every push to `main` builds an arm64 image, pushes it to ECR and rolls it out to ECS Fargate Spot
+(see [the deploy workflow](.github/workflows/deploy.yml)). Only one task may run at a time because SQLite has a single
+writer. The infrastructure is defined in the [TwiggyInfra](https://github.com/mmerfort/TwiggyInfra) repository.
 
 ### Locally
 Prerequisites:
