@@ -3,8 +3,9 @@
 # too large for numbers.
 
 [channels]
-main = "100000000000000001" # rps only works here, and sb and uwu are limited to 200 characters. Unset: no restriction
-# The tile game and minesweeper only work here, and duels have no server-wide cooldown. Unset: they work anywhere
+main = "100000000000000001" # rps only works here. Unset: it works anywhere
+# The tile game and minesweeper only work here, as do sb and uwu with more than 200 characters. Duels have no server-wide
+# cooldown here. Unset: they work anywhere
 games = "100000000000000002"
 
 [roles]

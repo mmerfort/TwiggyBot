@@ -22,16 +22,17 @@ class Spongebob {
     @SimpleCommandOption({ name: 'text', type: SimpleCommandOptionType.String }) text: string | undefined,
     command: SimpleCommandMessage
   ) {
+    const { games } = this.config.channels
     if (!text) {
       await command.message.reply({
-        content: 'Usage: >sb <text> (More than 200 characters only outside of the main channel)',
+        content: `Usage: >sb <text>${games ? ` (More than 200 characters only in <#${games}>)` : ''}`,
         allowedMentions: { repliedUser: false },
       })
       return
     }
-    if (text.length > 200 && command.message.channel.id === this.config.channels.main) {
+    if (text.length > 200 && games && command.message.channel.id !== games) {
       await command.message.reply({
-        content: 'Messages longer than 200 characters are only allowed outside of the main channel.',
+        content: `Messages longer than 200 characters are only allowed in <#${games}>.`,
         allowedMentions: { repliedUser: false },
       })
       return
@@ -50,9 +51,10 @@ class Spongebob {
     message: string,
     interaction: CommandInteraction
   ) {
-    if (message.length > 200 && interaction.channel?.id === this.config.channels.main) {
+    const { games } = this.config.channels
+    if (message.length > 200 && games && interaction.channelId !== games) {
       await interaction.reply({
-        content: 'Messages longer than 200 characters are only allowed outside of the main channel.',
+        content: `Messages longer than 200 characters are only allowed in <#${games}>.`,
         ephemeral: true,
       })
       return
