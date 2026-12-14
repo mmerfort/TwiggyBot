@@ -219,8 +219,10 @@ export class ColorRoles {
       return Promise.reject()
     }
 
+    const isModerator = this.config.users.moderators.includes(member.id)
+
     // User Role Check
-    if (!member.roles.cache.some((_, id) => this.getAllowedRoles().includes(id))) {
+    if (!isModerator && !member.roles.cache.some((_, id) => this.getAllowedRoles().includes(id))) {
       return 'Yay! You get to keep your white color!'
     }
 
@@ -237,7 +239,7 @@ export class ColorRoles {
       update: {},
     })
 
-    if (!this.config.users.moderators.includes(member.id)) {
+    if (!isModerator) {
       if (userOptions.lastLoss.getTime() + this.config.cooldowns.duel_loss > Date.now()) {
         return `${member.user}, you have recently lost a duel. Please wait ${getTimeLeftInReadableFormat(
           userOptions.lastLoss,
