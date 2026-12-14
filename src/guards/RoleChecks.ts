@@ -73,6 +73,8 @@ export const IsSuperUser: GuardFunction<
                 : argObj?.message?.member
   if (memberIsSU(member)) {
     await next()
+  } else if (argObj instanceof CommandInteraction) {
+    await argObj.reply({ content: 'You need to be a moderator to use this command.', ephemeral: true })
   }
 }
 
