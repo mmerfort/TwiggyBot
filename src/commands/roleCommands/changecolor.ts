@@ -17,25 +17,22 @@ import {
   HexColorString,
 } from 'discord.js'
 import { injectable } from 'tsyringe'
+import { Config } from '../../config/Config.js'
 import { ORM } from '../../persistence/index.js'
 import { Prisma } from '../../../prisma/generated/prisma-client-js/index.js'
-import { IsSuperUser, superUserIds, superUserRoles } from '../../guards/RoleChecks.js'
+import { IsSuperUser } from '../../guards/RoleChecks.js'
 import { getCallerFromCommand, getGuildAndCallerFromCommand, getGuildFromCommand } from '../../utils/CommandUtils.js'
-import { DUEL_COOLDOWN } from '../duel.js'
 import { getTimeLeftInReadableFormat } from '../../utils/CooldownUtils.js'
 
 @Discord()
 @injectable()
 export class ColorRoles {
-  // guildId, roleId
-  private static allowedMemberRoles = new Map<string, string[]>([
-    ['103678524375699456', ['345501570483355648']], // BRex Subscriber
-  ])
-
   private static hexExp = /^#?[0-9A-F]{6}$/i
-  private static cooldown = 60 * 60 * 1000
 
-  public constructor(private client: ORM) {}
+  public constructor(
+    private client: ORM,
+    private config: Config
+  ) {}
 
   @SimpleCommand({ name: 'uncolor' })
   @Guard(IsSuperUser)
@@ -50,7 +47,7 @@ export class ColorRoles {
       return
     }
 
-    await ColorRoles.setColor('uncolor', mentionedMember, guild)
+    await this.setColor('uncolor', mentionedMember, guild)
   }
 
   @SimpleCommand({ name: 'changecolor' })
@@ -223,7 +220,7 @@ export class ColorRoles {
     }
 
     // User Role Check
-    if (!member.roles.cache.some((_, id) => this.getAllowedRoles(guild.id).includes(id))) {
+    if (!member.roles.cache.some((_, id) => this.getAllowedRoles().includes(id))) {
       return 'Yay! You get to keep your white color!'
     }
 
@@ -240,16 +237,16 @@ export class ColorRoles {
       update: {},
     })
 
-    if (!superUserIds.some((id) => id.id === member.id)) {
-      if (userOptions.lastLoss.getTime() + DUEL_COOLDOWN > Date.now()) {
+    if (!this.config.users.moderators.includes(member.id)) {
+      if (userOptions.lastLoss.getTime() + this.config.cooldowns.duel_loss > Date.now()) {
         return `${member.user}, you have recently lost a duel. Please wait ${getTimeLeftInReadableFormat(
           userOptions.lastLoss,
-          DUEL_COOLDOWN
+          this.config.cooldowns.duel_loss
         )} before trying again.`
-      } else if (userOptions.lastRandom.getTime() + ColorRoles.cooldown > Date.now()) {
+      } else if (userOptions.lastRandom.getTime() + this.config.cooldowns.random_color > Date.now()) {
         return `${member.user}, you have recently randomed/gambled. Please wait ${getTimeLeftInReadableFormat(
           userOptions.lastRandom,
-          ColorRoles.cooldown
+          this.config.cooldowns.random_color
         )} before trying again.`
       }
     }
@@ -311,7 +308,7 @@ export class ColorRoles {
       favoriteString += italic('favorite') + ' '
     }
 
-    await ColorRoles.setColor(hexColor, member, guild)
+    await this.setColor(hexColor, member, guild)
       .then(async (_) => {
         if (isFavorite) {
           this.setFavorite(hexColor, member)
@@ -320,19 +317,19 @@ export class ColorRoles {
       .catch(console.error)
 
     if (randomed) {
-      return `Hahaha. Get stuck with ${hexColor} for an hour.`
+      return `Hahaha. Get stuck with ${hexColor} for ${getTimeLeftInReadableFormat(new Date(), this.config.cooldowns.random_color)}.`
     } else {
       return `${hexColor} has been set, enjoy your${favoriteString}color!`
     }
   }
 
-  static async setColor(color: HexColorString | 'uncolor', member?: GuildMember, guild?: Guild) {
+  async setColor(color: HexColorString | 'uncolor', member?: GuildMember, guild?: Guild) {
     if (!member || !guild) {
       return Promise.reject('An unexpected error occurred')
     }
 
     // Needed to allow priority if there are multiple roles with colors; e.g. Nitro or Subscriber
-    const baseRole = guild.roles.cache.find((role) => role.id === ColorRoles.allowedMemberRoles.get(guild.id)?.at(0))
+    const baseRole = guild.roles.cache.find((role) => role.id === this.config.roles.color_access.at(0))
     const rolePosition = (baseRole?.position ?? -1) + 1 // Higher priority == more important
 
     // Get any existing color role before we add/remove
@@ -422,7 +419,7 @@ export class ColorRoles {
       .toUpperCase()
   }
 
-  private getAllowedRoles(guildId: string): string[] {
-    return superUserRoles.map((su) => su.id).concat(ColorRoles.allowedMemberRoles.get(guildId) ?? [])
+  private getAllowedRoles(): string[] {
+    return [...this.config.roles.moderators, ...this.config.roles.color_access]
   }
 }

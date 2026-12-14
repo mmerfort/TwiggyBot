@@ -1,12 +1,13 @@
 import { ActivityType, Presence } from 'discord.js'
-import type { ArgsOf, IGuild } from 'discordx'
+import type { ArgsOf } from 'discordx'
 import { Discord, On } from 'discordx'
+import { injectable } from 'tsyringe'
+import { Config } from '../config/Config.js'
 
 @Discord()
-export abstract class AppDiscord {
-  private static guildRoleMap = new Map<IGuild, string>([
-    ['103678524375699456', '730137929124675615'], // The Banana Hammock
-  ])
+@injectable()
+export class AppDiscord {
+  constructor(private config: Config) {}
 
   private isStreaming(presence: Presence): boolean {
     return presence.activities.some((activity) => activity.type === ActivityType.Streaming)
@@ -14,15 +15,8 @@ export abstract class AppDiscord {
 
   @On({ event: 'presenceUpdate' })
   async onUpdate([oldPresence, newPresence]: ArgsOf<'presenceUpdate'>) {
-    if (!AppDiscord.guildRoleMap.has(newPresence.guild?.id ?? '')) {
-      return
-    }
-
-    const role = newPresence.guild?.roles.cache.find(
-      (role) => role.id === AppDiscord.guildRoleMap.get(newPresence.guild?.id ?? '')
-    )
+    const role = newPresence.guild?.roles.cache.get(this.config.roles.streaming ?? '')
     if (!role) {
-      console.error('Could not find the streaming role.')
       return
     }
 

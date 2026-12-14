@@ -1,6 +1,8 @@
 import { adjectives, nouns, CharacterClass, classes, CharacterSpecie, species } from './Data.js'
 import { getSeededRandomElement, rollSeeded_dy_x_TimesPick_z, mulberry32, cyrb53 } from './util.js'
 import { EmbedBuilder, User } from 'discord.js'
+import { container } from 'tsyringe'
+import { Config } from '../../config/Config.js'
 
 export class Character {
   static HIT_DICE = 6
@@ -40,7 +42,7 @@ export class Character {
     // then seed the RNG
     this.rng = mulberry32(this.seed)
 
-    if (this.user.id == '89926310410850304') {
+    if (this.user.id === container.resolve(Config).users.bananasaurus) {
       this.characterSpecie = {
         name: 'Bananasaurus',
         statBonuses: ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHR'],

@@ -6,6 +6,7 @@ import { Client, DIService } from 'discordx'
 import { container } from 'tsyringe'
 
 import type { Interaction, Message } from 'discord.js'
+import { Config } from './config/Config.js'
 import { NotBot } from './guards/RoleChecks.js'
 import { NoWhitespace } from './guards/NoWhitespace.js'
 import { isPromise } from 'util/types'
@@ -57,6 +58,8 @@ bot.once('ready', async () => {
   //  await bot.clearApplicationCommands(
   //    ...client.guilds.cache.map((g) => g.id)
   //  );
+
+  warnAboutUnknownIds()
 
   console.log('Bot started')
 
@@ -115,7 +118,35 @@ bot.on('messageCreate', (message: Message) => {
   }
 })
 
+// A wrong ID silently disables a feature, so point it out
+function warnAboutUnknownIds() {
+  const { channels, roles, emojis, tile_game } = container.resolve(Config)
+  const unknownIds = (section: Record<string, string | string[] | undefined>, exists: (id: string) => boolean) =>
+    Object.entries(section).flatMap(([name, ids]) =>
+      [ids ?? []]
+        .flat()
+        .filter((id) => !exists(id))
+        .map((id) => [name, id])
+    )
+
+  const unknown = [
+    ...unknownIds(channels, (id) => bot.channels.cache.has(id)),
+    ...unknownIds(roles, (id) => bot.guilds.cache.some((guild) => guild.roles.cache.has(id))),
+    ...unknownIds({ ...emojis, tiles: tile_game.tiles }, (id) => bot.emojis.cache.has(id)),
+  ]
+  for (const [name, id] of unknown) {
+    console.warn(`Configuration: ${name} ${id} does not exist on any server the bot is in, or the bot cannot see it`)
+  }
+}
+
 async function run() {
+  try {
+    container.resolve(Config)
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exit(1)
+  }
+
   DIService.engine = tsyringeDependencyRegistryEngine.setInjector(container)
 
   await importx(`${dirname(import.meta.url)}/{events,commands,persistence}/**/*.{ts,js}`)

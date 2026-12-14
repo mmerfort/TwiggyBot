@@ -23,6 +23,7 @@ import {
 import { Discord, Guard, Slash, SlashChoice, SlashGroup, SlashOption } from 'discordx'
 import { getCallerFromCommand, getNicknameFromUser } from '../utils/CommandUtils.js'
 import { injectable } from 'tsyringe'
+import { Config } from '../config/Config.js'
 import { ORM } from '../persistence/ORM.js'
 import { NFDItem } from '../../prisma/generated/prisma-client-js/index.js'
 import { IsSuperUser } from '../guards/RoleChecks.js'
@@ -86,7 +87,10 @@ export class NFD {
 
   private DINO_HOTNESS_SCALING = 0.1
 
-  public constructor(private client: ORM) {
+  public constructor(
+    private client: ORM,
+    private config: Config
+  ) {
     // Check for the existence of the required directories
     if (!fs.existsSync(this.FRAGMENT_PATH)) {
       console.error(this.FRAGMENT_PATH + ' was missing, dino hatching will not work!')
@@ -1232,12 +1236,12 @@ export class NFD {
           .setStyle(ButtonStyle.Success)
           .setCustomId(this.COVET_BUTTON_ID)
           .setLabel('Covet')
-          .setEmoji('1025015012630212659')
+          .setEmoji(this.config.emojis.covet ?? '👍')
         const shunButton = new ButtonBuilder()
           .setStyle(ButtonStyle.Danger)
           .setCustomId(this.SHUN_BUTTON_ID)
           .setLabel('Shun')
-          .setEmoji('1025015013959807096')
+          .setEmoji(this.config.emojis.shun ?? '👎')
         const favoriteButton = new ButtonBuilder()
           .setStyle(ButtonStyle.Secondary)
           .setCustomId(this.FAVORITE_BUTTON_ID)

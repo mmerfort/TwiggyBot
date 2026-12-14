@@ -1,7 +1,6 @@
 import { ArgsOf, GuardFunction, SimpleCommandMessage } from 'discordx'
-import { APIInteractionGuildMember, ApplicationCommandPermissionType } from 'discord-api-types/v10'
+import { APIInteractionGuildMember } from 'discord-api-types/v10'
 import {
-  ApplicationCommandPermissions,
   ButtonInteraction,
   CommandInteraction,
   ContextMenuCommandInteraction,
@@ -11,28 +10,8 @@ import {
   StringSelectMenuInteraction,
   VoiceState,
 } from 'discord.js'
-
-export const superUserIds = [
-  ...(process.env.DISCORD_SUPER_USER_ID ? [process.env.DISCORD_SUPER_USER_ID] : []), // Local Dev SU Role
-  '89926310410850304', // BRex
-  '117728334854619142', // Zuzuvelas
-].map((id): ApplicationCommandPermissions => ({
-  id: id,
-  type: ApplicationCommandPermissionType.User,
-  permission: true,
-}))
-
-export const superUserRoles = [
-  ...(process.env.DISCORD_SUPER_USER_ROLE ? [process.env.DISCORD_SUPER_USER_ROLE] : []), // Local Dev SU Role
-  '104750975268483072', // Rexcord: Ultimate Scum
-  '103679575694774272', // Rexcord: Mods
-].map((id): ApplicationCommandPermissions => ({
-  id: id,
-  type: ApplicationCommandPermissionType.Role,
-  permission: true,
-}))
-
-export const SuperUsers = superUserIds.concat(superUserRoles)
+import { container } from 'tsyringe'
+import { Config } from '../config/Config.js'
 
 // From https://discord-ts.js.org/docs/decorators/general/guard/#guard-datas
 export const NotBot: GuardFunction<
@@ -98,20 +77,11 @@ export const IsSuperUser: GuardFunction<
 }
 
 export function memberIsSU(member?: GuildMember | APIInteractionGuildMember | null): boolean {
-  return SuperUsers.some((permission) => {
-    switch (permission.type) {
-      case ApplicationCommandPermissionType.Role:
-        if (member instanceof GuildMember) {
-          return member.roles.cache.has(permission.id)
-        } else {
-          return member?.roles?.includes(permission.id)
-        }
-      case ApplicationCommandPermissionType.User:
-        if (member instanceof GuildMember) {
-          return member.id === permission.id
-        } else {
-          return member?.user?.id === permission.id
-        }
-    }
-  })
+  if (!member) {
+    return false
+  }
+  // Guards and helpers are plain functions, so there is no constructor to inject this into
+  const { roles, users } = container.resolve(Config)
+  const memberRoles = member instanceof GuildMember ? [...member.roles.cache.keys()] : member.roles
+  return users.moderators.includes(member.user.id) || memberRoles.some((id) => roles.moderators.includes(id))
 }

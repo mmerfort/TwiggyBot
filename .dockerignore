@@ -4,6 +4,7 @@
 node_modules
 build
 .env*
+config.toml
 prisma/generated
 prisma/*.db
 prisma/*.db-*

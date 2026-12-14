@@ -8,6 +8,8 @@ import {
   Slash,
   SlashOption,
 } from 'discordx'
+import { injectable } from 'tsyringe'
+import { Config } from '../config/Config.js'
 
 export const uwuify = (text: string): string => {
   // Each pattern is a tuple containing a search pattern and its associated replacement string
@@ -29,8 +31,9 @@ export const uwuify = (text: string): string => {
 }
 
 @Discord()
+@injectable()
 class UwU {
-  private mainChannel = '103678524375699456'
+  constructor(private config: Config) {}
 
   @SimpleCommand({ name: 'uwu', description: 'UwUify text', argSplitter: '\n' })
   async simple(
@@ -45,7 +48,7 @@ class UwU {
       return
     }
 
-    if (text.length > 200 && command.message.channel.id === this.mainChannel) {
+    if (text.length > 200 && command.message.channel.id === this.config.channels.main) {
       await command.message.reply({
         content: 'Messages longer than 200 characters are only allowed outside of the main channel.',
         allowedMentions: { repliedUser: false },
@@ -66,7 +69,7 @@ class UwU {
     text: string,
     interaction: CommandInteraction
   ) {
-    if (text.length > 200 && interaction.channel?.id === this.mainChannel) {
+    if (text.length > 200 && interaction.channel?.id === this.config.channels.main) {
       interaction.reply({
         content: 'Messages longer than 200 characters are only allowed in the #mixu channel.',
         ephemeral: true,

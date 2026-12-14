@@ -9,6 +9,8 @@ import {
   SlashChoice,
   SlashOption,
 } from 'discordx'
+import { injectable } from 'tsyringe'
+import { Config } from '../config/Config.js'
 
 class Board {
   private width: number
@@ -131,10 +133,12 @@ class Board {
 }
 
 @Discord()
+@injectable()
 class Minesweeper {
   static cooldown = 10 * 60 * 1000 // Cooldown period is 10 minutes
-  static mixuChannel = '340275382093611011'
   private lastUse = 0
+
+  constructor(private config: Config) {}
 
   @SimpleCommand({ name: 'minesweeper', description: 'Play a game of minesweeper', argSplitter: '\t' })
   async simpleCommand(
@@ -171,8 +175,9 @@ class Minesweeper {
   }
 
   private newGame(channelId: string, difficulty?: string): { content: string; ephemeral: boolean } {
-    if (channelId !== Minesweeper.mixuChannel) {
-      return { content: 'You cannot use this command outside of #Mixu.', ephemeral: true }
+    const { games } = this.config.channels
+    if (games && channelId !== games) {
+      return { content: `You cannot use this command outside of <#${games}>.`, ephemeral: true }
     }
     if (Date.now() < this.lastUse + Minesweeper.cooldown) {
       return { content: 'Command is on cooldown.', ephemeral: true }

@@ -8,11 +8,14 @@ import {
   Slash,
   SlashOption,
 } from 'discordx'
+import { injectable } from 'tsyringe'
+import { Config } from '../config/Config.js'
 import { spongeCase } from 'sponge-case'
 
 @Discord()
+@injectable()
 class Spongebob {
-  private mainChannel = '103678524375699456'
+  constructor(private config: Config) {}
 
   @SimpleCommand({ name: 'sb', description: 'Spongebobify text', argSplitter: '\n' })
   async simple(
@@ -26,7 +29,7 @@ class Spongebob {
       })
       return
     }
-    if (text.length > 200 && command.message.channel.id === this.mainChannel) {
+    if (text.length > 200 && command.message.channel.id === this.config.channels.main) {
       await command.message.reply({
         content: 'Messages longer than 200 characters are only allowed outside of the main channel.',
         allowedMentions: { repliedUser: false },
@@ -47,7 +50,7 @@ class Spongebob {
     message: string,
     interaction: CommandInteraction
   ) {
-    if (message.length > 200 && interaction.channel?.id === this.mainChannel) {
+    if (message.length > 200 && interaction.channel?.id === this.config.channels.main) {
       await interaction.reply({
         content: 'Messages longer than 200 characters are only allowed outside of the main channel.',
         ephemeral: true,

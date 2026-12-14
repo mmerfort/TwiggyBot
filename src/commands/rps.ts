@@ -10,13 +10,15 @@ import {
   MessageActionRowComponentBuilder,
 } from 'discord.js'
 import { Discord, Slash } from 'discordx'
+import { injectable } from 'tsyringe'
+import { Config } from '../config/Config.js'
 import { getCallerFromCommand } from '../utils/CommandUtils.js'
 
 type RPSChoice = 'rock' | 'paper' | 'scissors'
 
 @Discord()
+@injectable()
 class RPS {
-  private generalChannel = '103678524375699456'
   private inProgress = false
   private timeout: ReturnType<typeof setTimeout> | null = null
   private timeoutDuration = 5 * 60 * 1000
@@ -33,6 +35,8 @@ class RPS {
     scissors: 'paper',
   }
 
+  constructor(private config: Config) {}
+
   private clear_game() {
     if (this.timeout) {
       clearTimeout(this.timeout)
@@ -48,7 +52,8 @@ class RPS {
 
   @Slash({ name: 'rps', description: 'Play a game of rock paper scissors' })
   async rpsSlash(interaction: CommandInteraction) {
-    if (interaction.channelId !== this.generalChannel) {
+    const { main } = this.config.channels
+    if (main && interaction.channelId !== main) {
       await interaction.reply({ content: 'You cannot use that command here', ephemeral: true })
       return
     }

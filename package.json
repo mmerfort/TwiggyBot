@@ -8,6 +8,7 @@
     "dev": "node --loader ts-node/esm/transpile-only src/main.ts",
     "start": "nodemon --exec node --loader ts-node/esm/transpile-only src/main.ts",
     "serve": "node build/main.js",
+    "check-config": "node --no-deprecation --disable-warning=ExperimentalWarning --loader ts-node/esm/transpile-only src/config/check.ts",
     "lint": "eslint -c eslint.config.js",
     "lint:fix": "eslint -c eslint.config.js --fix",
     "eloDecay": " node ./build/standalones/eloDecay.js"
@@ -52,9 +53,11 @@
     "prisma": "^7.10.1",
     "reflect-metadata": "^0.2.2",
     "sharp": "^0.35.5",
+    "smol-toml": "^1.9.1",
     "sponge-case": "^2.0.3",
     "tslib": "^2.8.1",
-    "tsyringe": "^4.10.0"
+    "tsyringe": "^4.10.0",
+    "zod": "^4.6.7"
   },
   "overrides": {
     "mathjs": "^15.2.0"

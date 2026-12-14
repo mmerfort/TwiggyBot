@@ -1,0 +1,41 @@
+# Copy to config.toml for local development. Every setting is optional. Deployed bots get this from BOT_CONFIG.
+# To copy an ID, enable Discord's Developer Mode and right-click the channel, role or user. Keep IDs in quotes: they are
+# too large for numbers.
+
+[channels]
+main = "100000000000000001" # rps only works here, and sb and uwu are limited to 200 characters. Unset: no restriction
+# The tile game and minesweeper only work here, and duels have no server-wide cooldown. Unset: they work anywhere
+games = "100000000000000002"
+
+[roles]
+moderators = ["100000000000000003"]   # may use moderator and color commands
+color_access = ["100000000000000004"] # may use color commands. New color roles are placed above the first one
+streaming = "100000000000000005"      # given to members while they stream
+embed = "100000000000000006"          # toggled by embedpls
+
+[users]
+moderators = ["100000000000000007"]  # like roles.moderators, and no cooldown on color commands
+bananasaurus = "100000000000000008"  # gets their own RPG species
+blob = "100000000000000009"          # is greeted with "Hi, Blob!"
+moon_punisher = "100000000000000010" # gets a special reply when using timeout
+
+[emojis] # custom emojis of any server the bot is in
+covet = "100000000000000011" # Unset: 👍
+shun = "100000000000000012"  # Unset: 👎
+
+[tile_game] # lowercase letters only, and no names of other commands
+command = "mixu"   # mixu and bestmixu. With 11 letters or fewer, Discord shows the emojis in full size
+character = "miku" # mikustare, and the default emoji names
+# The 16 emojis of the finished picture, row by row, from any server the bot is in. Unset: emojis named after the
+# character on the current server, such as miku1 to miku16. Missing emojis are shown as numbers.
+tiles = [
+  "100000000000000013", "100000000000000014", "100000000000000015", "100000000000000016",
+  "100000000000000017", "100000000000000018", "100000000000000019", "100000000000000020",
+  "100000000000000021", "100000000000000022", "100000000000000023", "100000000000000024",
+  "100000000000000025", "100000000000000026", "100000000000000027", "100000000000000028",
+]
+
+[cooldowns] # seconds
+duel_loss = 600     # before dueling or changing color again after losing a duel
+rpg_loss = 600
+random_color = 3600 # between random and gamble uses

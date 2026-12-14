@@ -20,6 +20,7 @@ import {
 import { Discord, Slash, SlashGroup, SlashOption } from 'discordx'
 import { getCallerFromCommand } from '../../utils/CommandUtils.js'
 import { injectable } from 'tsyringe'
+import { Config } from '../../config/Config.js'
 import { ORM } from '../../persistence/ORM.js'
 import { RPGCharacter } from '../../../prisma/generated/prisma-client-js'
 import { getGlobalRPGCDRemaining, getTimeLeftInReadableFormat } from '../../utils/CooldownUtils.js'
@@ -79,7 +80,6 @@ export class RPG {
   private lastFightResult: FightResult[] = []
   private RESULT_CACHE_TIME = 10 * 60 * 1000
 
-  static cooldown = 10 * 60 * 1000
   private challengeInProgress = false
 
   private timeoutDuration = 5 * 60 * 1000 // Time before the duel is declared dead in milliseconds
@@ -97,7 +97,10 @@ export class RPG {
     CHR: ['STR', 'DEX'],
   }
 
-  public constructor(private client: ORM) {}
+  public constructor(
+    private client: ORM,
+    private config: Config
+  ) {}
 
   // The stat generating code counts these letters and
   // improves the corresponding stat.
@@ -444,13 +447,13 @@ export class RPG {
     }
 
     // Check to see if the challenger has recently lost.
-    if (challengerDBRecord.lastLoss.getTime() + RPG.cooldown > Date.now()) {
+    if (challengerDBRecord.lastLoss.getTime() + this.config.cooldowns.rpg_loss > Date.now()) {
       await interaction.reply({
         content: `**${
           challenger.nickname ?? challengerUser.user.username
         }**, you are still recovering from the last fight. Please wait ${getTimeLeftInReadableFormat(
           challengerDBRecord.lastLoss,
-          RPG.cooldown
+          this.config.cooldowns.rpg_loss
         )} before trying again.`,
         ephemeral: true,
       })
@@ -458,9 +461,8 @@ export class RPG {
     }
 
     // Are we on global CD?
-    // todo MultiGuild: This shouldn't be hardcoded (#Mixu's id)
     const guildId = interaction.guildId
-    if (guildId && interaction.channelId !== '340275382093611011') {
+    if (guildId && interaction.channelId !== this.config.channels.games) {
       const guildOptions = await this.client.guildOptions.upsert({
         where: { guildId: guildId },
         update: {},
@@ -609,13 +611,13 @@ export class RPG {
       }
 
       // Check to see if the accepter has recently lost.
-      if (accepterDBRecord.lastLoss.getTime() + RPG.cooldown > Date.now()) {
+      if (accepterDBRecord.lastLoss.getTime() + this.config.cooldowns.rpg_loss > Date.now()) {
         await collectionInteraction.followUp({
           content: `**${
             accepterUser.nickname ?? accepterUser.user.username
           }**, you have recently lost a fight. Please wait ${getTimeLeftInReadableFormat(
             accepterDBRecord.lastLoss,
-            RPG.cooldown
+            this.config.cooldowns.rpg_loss
           )} before trying again.`,
           ephemeral: true,
         })
@@ -629,8 +631,7 @@ export class RPG {
         return
       } else {
         // Set the RPG global CD
-        // todo MultiGuild: This shouldn't be hardcoded
-        if (guildId && interaction.channelId !== '340275382093611011') {
+        if (guildId && interaction.channelId !== this.config.channels.games) {
           await this.client.guildOptions.update({
             where: { guildId: guildId },
             data: { lastRPG: new Date() },

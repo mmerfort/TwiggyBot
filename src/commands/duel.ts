@@ -13,6 +13,7 @@ import {
 } from 'discord.js'
 import { Discord, Slash, SlashGroup, SlashOption } from 'discordx'
 import { injectable } from 'tsyringe'
+import { Config } from '../config/Config.js'
 import { ORM } from '../persistence/ORM.js'
 
 import { Duels } from '../../prisma/generated/prisma-client-js/index.js'
@@ -25,7 +26,6 @@ import {
 } from '../utils/CommandUtils.js'
 import { shuffleArray } from '../utils/Helpers.js'
 
-export const DUEL_COOLDOWN = 10 * 60 * 1000 // Cooldown period after loss in milliseconds
 const GLOBAL_DUEL_TIMEOUT_DURATION = 5 * 60 * 1000
 const NAMED_DUEL_TIMEOUT_DURATION = 1 * 60 * 1000
 const DRAW_TIMEOUT_DURATION = 10 * 60 * 1000
@@ -40,7 +40,11 @@ class Duel {
   // Time before the duel is declared dead in milliseconds
   private timeout: ReturnType<typeof setTimeout> | null = null
 
-  public constructor(private client: ORM) {}
+  public constructor(
+    private client: ORM,
+    private config: Config,
+    private colorRoles: ColorRoles
+  ) {}
 
   @Slash({ name: 'challenge', description: 'Challenge the chat to a duel' })
   private async duel(
@@ -84,7 +88,7 @@ class Duel {
     }
 
     // check if the challenger has recently lost
-    const userCooldownEnd = challengerStats.lastLoss.getTime() + DUEL_COOLDOWN
+    const userCooldownEnd = challengerStats.lastLoss.getTime() + this.config.cooldowns.duel_loss
     if (userCooldownEnd > Date.now()) {
       return ephemeralReply(interaction, {
         content: `${challenger}, you have recently lost a duel. You can duel again <t:${Math.floor(userCooldownEnd / 1000)}:R>.`,
@@ -106,7 +110,7 @@ class Duel {
           content: "An unexpected error occurred while fetching your opponents' stats.",
         })
       }
-      const wantedAccepterCooldownEnd = wantedAccepterStats.lastLoss.getTime() + DUEL_COOLDOWN
+      const wantedAccepterCooldownEnd = wantedAccepterStats.lastLoss.getTime() + this.config.cooldowns.duel_loss
       if (wantedAccepterCooldownEnd > Date.now()) {
         return ephemeralReply(interaction, {
           content: `${wantedAccepter} has recently lost a duel, you cannot challenge them right now. They can duel again <t:${Math.floor(wantedAccepterCooldownEnd / 1000)}:R>.`,
@@ -119,9 +123,8 @@ class Duel {
     }
 
     // Are we on global CD?
-    // todo MultiGuild: This shouldn't be hardcoded (#Mixu's id)
     const guildId = interaction.guildId
-    if (guildId && interaction.channelId !== '340275382093611011') {
+    if (guildId && interaction.channelId !== this.config.channels.games) {
       const guildOptions = await this.client.guildOptions.upsert({
         where: { guildId },
         update: {},
@@ -170,7 +173,7 @@ class Duel {
       }
 
       // Check if the accepter has recently lost and can't duel right now. Print their timeout.
-      const accepterCooldownEnd = accepterStats.lastLoss.getTime() + DUEL_COOLDOWN
+      const accepterCooldownEnd = accepterStats.lastLoss.getTime() + this.config.cooldowns.duel_loss
       if (accepterCooldownEnd > Date.now()) {
         return ephemeralButtonFollowup(collectionInteraction, {
           content: `${accepter}, you have recently lost a duel. You can duel again <t:${Math.floor(accepterCooldownEnd / 1000)}:R>.`,
@@ -192,8 +195,7 @@ class Duel {
       }
 
       // Set the Duel global CD
-      // todo MultiGuild: This shouldn't be hardcoded
-      if (guildId && interaction.channelId !== '340275382093611011') {
+      if (guildId && interaction.channelId !== this.config.channels.games) {
         await this.client.guildOptions.update({
           where: { guildId: guildId },
           data: { lastDuel: new Date() },
@@ -223,7 +225,7 @@ class Duel {
         await this.updateUserScore(accepterStats.duelStats[0], 'loss')
 
         const [guild, member] = getGuildAndCallerFromCommand(collectionInteraction)
-        await ColorRoles.setColor('#FFFFFF', member, guild)
+        await this.colorRoles.setColor('#FFFFFF', member, guild)
 
         winnerText = `${challenger} has won!`
       } else if (accepterScore > challengerScore) {
@@ -231,7 +233,7 @@ class Duel {
         await this.updateUserScore(accepterStats.duelStats[0], 'win')
 
         const [guild, member] = getGuildAndCallerFromCommand(interaction)
-        await ColorRoles.setColor('#FFFFFF', member, guild)
+        await this.colorRoles.setColor('#FFFFFF', member, guild)
 
         winnerText = `${accepter} has won!`
       } else {

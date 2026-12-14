@@ -22,11 +22,14 @@ import {
   Slash,
   SlashOption,
 } from 'discordx'
+import { injectable } from 'tsyringe'
+import { Config } from '../config/Config.js'
 import { IsSuperUser, memberIsSU } from '../guards/RoleChecks.js'
 
 @Discord()
-abstract class Timeout {
-  private gozId = '104819134017118208'
+@injectable()
+class Timeout {
+  constructor(private config: Config) {}
 
   hasPermission(command: SimpleCommandMessage | CommandInteraction, target?: GuildMember): boolean {
     let guild: Guild | null
@@ -163,7 +166,7 @@ abstract class Timeout {
     }
 
     await user.timeout(duration * 1000, `${command.message.author} used timeout command`)
-    if (command.message.author.id === this.gozId && channel && channel.isSendable()) {
+    if (command.message.author.id === this.config.users.moon_punisher && channel && channel.isSendable()) {
       await channel.send('In the name of the Moon, I shall punish you!')
     }
   }
@@ -207,7 +210,7 @@ abstract class Timeout {
     }
 
     await user.timeout(duration * 1000, `${interaction.user} used timeout command`)
-    if (interaction.user.id === this.gozId) {
+    if (interaction.user.id === this.config.users.moon_punisher) {
       await interaction.reply('In the name of the Moon, I shall punish you!')
     } else {
       await interaction.reply({ content: `${user} has been timed out for ${duration} seconds`, ephemeral: true })

@@ -76,6 +76,18 @@ docker run --rm --env-file .env -ti \
 ```
 `ALLOW_EMPTY_DB=true` is only needed the first time, when no replica exists yet.
 
+### Configuration
+Channels, roles, users and cooldowns that depend on the Discord server are not in the code. The bot reads them as TOML
+from the `BOT_CONFIG` environment variable, or from `config.toml` in the repository root if that is not set. Every
+setting is optional and described in [config.example.toml](config.example.toml):
+```shell
+cp config.example.toml config.toml   # then replace the example IDs, or remove the settings you don't need
+npm run check-config -- config.toml
+```
+With Docker, add `-v "$PWD/config.toml:/app/config.toml:ro"`. The bot does not start with an invalid configuration.
+
+Commands get the settings by injecting `Config` in their constructor, see [the rps command](src/commands/rps.ts).
+
 ### Production
 Every push to `main` builds an arm64 image, pushes it to ECR and rolls it out to ECS Fargate Spot
 (see [the deploy workflow](.github/workflows/deploy.yml)). Only one task may run at a time because SQLite has a single
