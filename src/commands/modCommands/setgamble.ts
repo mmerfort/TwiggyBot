@@ -20,11 +20,11 @@ class SetGamble {
   @SimpleCommand({ name: 'gamblechance' })
   async simpleGambleChance(
     @SimpleCommandOption({ name: 'gamblechance', description: 'Gample chance', type: SimpleCommandOptionType.String })
-    gambleChance: number,
+    gambleChance: string | null,
     command: SimpleCommandMessage
   ) {
     const guildId = command.message.guildId ?? '-1'
-    if (!isNaN(gambleChance) && gambleChance >= 0) {
+    if (gambleChance && Number(gambleChance) >= 0) {
       const newChance = new Prisma.Decimal(gambleChance).toDecimalPlaces(2)
 
       await this.client.guildOptions

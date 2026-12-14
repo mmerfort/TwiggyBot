@@ -141,18 +141,13 @@ class Mixu {
 
   @Slash(slash(COMMAND, `${capitalize(CHARACTER)} tile game`))
   async mixuSlashCommand(interaction: CommandInteraction) {
-    if (
-      !interaction.command?.guild ||
-      !interaction.channel?.id ||
-      !this.isGamesChannel(interaction.channel.id) ||
-      !interaction.command.client.user?.username
-    ) {
+    if (!interaction.command?.guild || !interaction.channel?.id || !this.isGamesChannel(interaction.channel.id)) {
       await interaction.reply({ content: this.wrongChannelMessage(), ephemeral: true })
       return
     }
 
     await interaction.deferReply()
-    const message = await this.generateMixu(interaction.command.guild, interaction.command.client.user.username)
+    const message = await this.generateMixu(interaction.command.guild, interaction.user.username)
     await interaction.followUp(message)
   }
 
@@ -178,12 +173,7 @@ class Mixu {
 
   @Slash(slash(`best${COMMAND}`, `Show best ${COMMAND}`))
   async bestMixuSlashCommand(interaction: CommandInteraction) {
-    if (
-      !interaction.command?.guild ||
-      !interaction.channel?.id ||
-      !this.isGamesChannel(interaction.channel.id) ||
-      !interaction.command.client.user?.username
-    ) {
+    if (!interaction.command?.guild || !interaction.channel?.id || !this.isGamesChannel(interaction.channel.id)) {
       await interaction.reply({ content: this.wrongChannelMessage(), ephemeral: true })
       return
     }
