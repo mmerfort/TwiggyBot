@@ -28,9 +28,10 @@ class SetGamble {
       const newChance = new Prisma.Decimal(gambleChance).toDecimalPlaces(2)
 
       await this.client.guildOptions
-        .update({
+        .upsert({
           where: { guildId: guildId },
-          data: { gambleChance: newChance },
+          create: { guildId: guildId, gambleChance: newChance },
+          update: { gambleChance: newChance },
         })
         .then(async () => {
           const channel = command.message.channel
