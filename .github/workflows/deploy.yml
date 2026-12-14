@@ -65,5 +65,19 @@ jobs:
 
       - name: Roll out new image
         run: |
-          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment > /dev/null
-          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+          deployment=$(aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment \
+            --query "service.deployments[?status=='PRIMARY'].id | [0]" --output text)
+
+          # `aws ecs wait services-stable` also succeeds after ECS rolled back to the previous version
+          for _ in $(seq 90); do
+            sleep 10
+            state=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+              --query "services[0].deployments[?id=='$deployment'].rolloutState | [0]" --output text)
+            case "$state" in
+              COMPLETED) exit 0 ;;
+              IN_PROGRESS) ;;
+              *) echo "::error::Deployment $deployment failed or was replaced (state: $state)"; exit 1 ;;
+            esac
+          done
+          echo "::error::Deployment $deployment did not finish within 15 minutes"
+          exit 1
