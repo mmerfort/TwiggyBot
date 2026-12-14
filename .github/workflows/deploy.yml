@@ -1,5 +1,11 @@
 name: Deploy
 
+# Builds the bot image and rolls it out on AWS. Needs these repository variables (Settings > Secrets and variables >
+# Actions > Variables):
+#   AWS_DEPLOY_ROLE_ARN, AWS_REGION, ECR_REPOSITORY, ECS_CLUSTER, ECS_SERVICE
+# See the README of https://github.com/mmerfort/TwiggyInfra for their values.
+# Without AWS_DEPLOY_ROLE_ARN (e.g. in forks without their own deployment) the job is skipped.
+
 on:
   push:
     branches:
@@ -18,18 +24,16 @@ permissions:
   id-token: write # GitHub OIDC -> AWS IAM role, no long-lived AWS keys
   contents: read
 
-env:
-  AWS_REGION: eu-west-1
-  ECR_REPOSITORY: twiggybot
-  ECS_CLUSTER: twiggy
-  ECS_SERVICE: twiggybot
-
 jobs:
   deploy:
     name: Build and deploy
-    # Forks have no AWS access
-    if: github.repository == 'Brexbot/TwiggyBot'
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    # The AWS setup runs the image on ARM64
     runs-on: ubuntu-24.04-arm
+    env:
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
     steps:
       - name: Check out Git repository
         uses: actions/checkout@v4
@@ -38,7 +42,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
+          aws-region: ${{ vars.AWS_REGION }}
 
       - name: Log in to Amazon ECR
         id: ecr
